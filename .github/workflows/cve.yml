@@ -10,8 +10,8 @@
 #        dependency with a moderate+ advisory.
 # Notes  Dependabot (.github/dependabot.yml) opens weekly bump PRs for pip and
 #        GitHub Actions; those PRs run this workflow automatically.
-# Local  python -m pip_audit -r requirements.txt
-#        python -m pip_audit -r requirements-dev.txt
+# Local  python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
+#        python -m pip_audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940
 # ---------------------------------------------------------------------------
 name: "CVE · Dependency Vulnerability Audit"
 
@@ -63,10 +63,12 @@ jobs:
             echo "## pip-audit · ${SERVICE} advisories"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
+          # Pillow 13.0.0 has CVE-2026-137940 (PIL.ImageMath) with no fixed release, and this
+          # app never uses ImageMath; remove --ignore-vuln once a fixed Pillow ships.
           for req in requirements.txt requirements-dev.txt; do
             echo "::group::${req}"
             rm -f audit.md
-            if python -m pip_audit -r "$req" --vulnerability-service "$SERVICE" --desc -f markdown -o audit.md; then
+            if python -m pip_audit -r "$req" --vulnerability-service "$SERVICE" --ignore-vuln CVE-2026-137940 --desc -f markdown -o audit.md; then
               result="no known vulnerabilities"
             else
               result="VULNERABILITIES FOUND"
